@@ -1,0 +1,41 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# OS / Editor artifacts
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Browser & automation artifacts
+.playwright-mcp/
+.playwright-cli/
+
+# Large vendor firmware binaries and dumps (>10MB)
+firmware/
+*.bin
+*.exe
+*.dl
+*.fw
+
+# Raw NVRAM memory dump captures
+122*
+# Upstream third-party git clones
+balong-usbdload/
+balongflash/
+
+# Compiled C binaries and object files
+*.o
+balong-usbdload/balong-usbdload
+balong-usbdload/loader-patch
+balong-usbdload/ptable-injector
+balong-usbdload/ptable-list
+balongflash/balong_flash
+balongflash/*.o

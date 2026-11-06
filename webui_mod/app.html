@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E3372 Console</title>
+<style>
+:root{
+  --bg:#090d16;--pan:#0f172a;--pan2:#131c33;--bd:rgba(255,255,255,.08);
+  --ac:#06b6d4;--ok:#10b981;--wn:#f59e0b;--er:#ef4444;
+  --tx:#e2e8f0;--mu:#7c8ba1;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:13px/1.45 system-ui,-apple-system,sans-serif}
+a{color:var(--ac)}
+/* header */
+#hdr{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 14px;background:var(--pan);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:9}
+#hdr .brand{font-family:var(--mono);font-weight:700;letter-spacing:.5px}
+.badge{font-family:var(--mono);font-size:11px;padding:2px 8px;border:1px solid var(--bd);border-radius:3px;background:var(--pan2);color:var(--mu)}
+.badge.ok{color:var(--ok);border-color:rgba(16,185,129,.4)}
+.badge.wn{color:var(--wn);border-color:rgba(245,158,11,.4)}
+.badge.ac{color:var(--ac);border-color:rgba(6,182,212,.4)}
+#bars rect{fill:#22304d}#bars rect.on{fill:var(--ok)}
+#hdr .sp{flex:1}
+#hdr .m{font-family:var(--mono);font-size:12px;color:var(--mu)}
+#hdr .m b{color:var(--tx);font-weight:600}
+/* nav */
+nav{display:flex;gap:2px;padding:0 14px;background:var(--pan);border-bottom:1px solid var(--bd);overflow-x:auto}
+nav button{all:unset;padding:8px 14px;color:var(--mu);cursor:pointer;font:600 12px var(--mono);letter-spacing:.5px;border-bottom:2px solid transparent}
+nav button:hover{color:var(--tx)}
+nav button.on{color:var(--ac);border-bottom-color:var(--ac)}
+/* layout */
+main{padding:12px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px;align-items:start}
+section.card{background:var(--pan);border:1px solid var(--bd);border-radius:6px;padding:10px 12px}
+section.card h3{margin:0 0 8px;font:700 11px var(--mono);letter-spacing:1px;text-transform:uppercase;color:var(--mu)}
+.frow{display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:center;margin:4px 0}
+.frow label{color:var(--mu);font-size:12px}
+input,select,textarea{background:#0a0f1c;border:1px solid var(--bd);border-radius:4px;color:var(--tx);padding:5px 8px;font:12px var(--mono);width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ac)}
+input.ro{color:var(--ok);background:#0a1120;border-style:dashed}
+textarea{resize:vertical;min-height:56px}
+.acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.btn{all:unset;cursor:pointer;padding:5px 12px;border:1px solid rgba(6,182,212,.5);border-radius:4px;color:var(--ac);font:600 12px var(--mono);background:rgba(6,182,212,.08)}
+.btn:hover{background:rgba(6,182,212,.2)}
+.btn.warn{color:var(--wn);border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.08)}
+.btn.warn:hover{background:rgba(245,158,11,.2)}
+.btn.dan{color:var(--er);border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.08)}
+.btn.dan:hover{background:rgba(239,68,68,.2)}
+.btn.mini{padding:2px 8px;font-size:11px}
+table{width:100%;border-collapse:collapse;font:11px var(--mono);margin-top:6px}
+th{text-align:left;color:var(--mu);font-weight:600;border-bottom:1px solid var(--bd);padding:3px 6px}
+td{border-bottom:1px solid var(--bd);padding:3px 6px;color:var(--tx);word-break:break-word}
+td .acts{margin:0}
+.term{background:#05080f;border:1px solid var(--bd);border-radius:4px;padding:8px;font:11px/1.5 var(--mono);color:#9fe8ff;white-space:pre-wrap;word-break:break-all;max-height:240px;overflow:auto;margin-top:6px}
+.empty{color:var(--mu);padding:6px 0;font-size:12px}
+#toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);padding:8px 16px;border-radius:4px;font:12px var(--mono);border:1px solid var(--bd);background:var(--pan2);display:none;z-index:99;max-width:80vw}
+#toast.err{color:var(--er);border-color:rgba(239,68,68,.5)}
+#toast.ok{color:var(--ok);border-color:rgba(16,185,129,.5)}
+.hint{color:var(--mu);font-size:11px;margin-top:4px}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#f8fafc;--pan:#ffffff;--pan2:#f1f5f9;--bd:rgba(0,0,0,.12);
+    --ac:#0284c7;--ok:#059669;--wn:#d97706;--er:#dc2626;
+    --tx:#0f172a;--mu:#64748b;
+  }
+  input,select,textarea{background:#ffffff;color:#0f172a;border-color:rgba(0,0,0,.18)}
+  input.ro{color:#059669;background:#f1f5f9}
+  .term{background:#f1f5f9;color:#0369a1;border-color:rgba(0,0,0,.12)}
+  #bars rect{fill:#cbd5e1}
+  .badge{background:#e2e8f0;color:#475569}
+  .btn{background:rgba(2,132,199,.08);border-color:rgba(2,132,199,.4);color:#0284c7}
+}
+html.light{
+  --bg:#f8fafc;--pan:#ffffff;--pan2:#f1f5f9;--bd:rgba(0,0,0,.12);
+  --ac:#0284c7;--ok:#059669;--wn:#d97706;--er:#dc2626;
+  --tx:#0f172a;--mu:#64748b;
+}
+html.light input,html.light select,html.light textarea{background:#ffffff;color:#0f172a;border-color:rgba(0,0,0,.18)}
+html.light input.ro{color:#059669;background:#f1f5f9}
+html.light .term{background:#f1f5f9;color:#0369a1;border-color:rgba(0,0,0,.12)}
+html.light #bars rect{fill:#cbd5e1}
+html.light .badge{background:#e2e8f0;color:#475569}
+html.light .btn{background:rgba(2,132,199,.08);border-color:rgba(2,132,199,.4);color:#0284c7}
+</style>
+</head>
+<body>
+<header id="hdr">
+  <span class="brand">E3372 CONSOLE</span>
+  <span class="badge ac" id="rat">...</span>
+  <svg id="bars" width="22" height="14" viewBox="0 0 22 14">
+    <rect x="0"  y="10" width="3" height="4" rx="1"/>
+    <rect x="5"  y="7"  width="3" height="7" rx="1"/>
+    <rect x="10" y="4"  width="3" height="10" rx="1"/>
+    <rect x="15" y="1"  width="3" height="13" rx="1"/>
+  </svg>
+  <span class="badge wn" id="nosim" style="display:none">NO SIM</span>
+  <span class="badge" id="plmn">-</span>
+  <span class="sp"></span>
+  <span class="m">DL <b id="dl">-</b></span>
+  <span class="m">UL <b id="ul">-</b></span>
+  <span class="m">T <b id="conn">-</b></span>
+  <button class="btn" id="datatoggle" type="button">Data</button>
+</header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<div id="toast"></div>
+<script>
+"use strict";
+/* helpers */
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const $=s=>document.querySelector(s);
+const dx=t=>new DOMParser().parseFromString(t,"text/xml");
+const xq=(d,k)=>{const n=d.querySelector(k);return n?n.textContent:""};
+const ex=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const env=o=>"<request>"+Object.entries(o).map(([k,v])=>"<"+k+">"+ex(v)+"</"+k+">").join("")+"</request>";
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const fmtB=n=>{n=Number(n)||0;const u=["B","KB","MB","GB","TB"];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++}return n.toFixed(i?1:0)+" "+u[i]};
+const dur=s=>{s=Number(s)||0;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+"h ":"")+m+"m "+(s%60)+"s"};
+let tokT=0,toastT=0;
+function note(msg,err){const t=$("#toast");t.textContent=msg;t.className=err?"err":"ok";t.style.display="block";clearTimeout(toastT);toastT=setTimeout(()=>t.style.display="none",4000)}
+/* api core: SesTokInfo token, CSRF header, XML, retry on 125002 */
+async function token(){
+  const r=await fetch("/api/webserver/SesTokInfo",{credentials:"same-origin"});
+  const d=dx(await r.text());
+  tokT=xq(d,"TokInfo");
+}
+async function api(url,body,ct){
+  for(let i=0;i<2;i++){
+    if(!tokT)await token();
+    const o={credentials:"same-origin",headers:{"__RequestVerificationToken":tokT||""}};
+    if(body!==undefined){o.method="POST";o.body=body;o.headers["Content-Type"]=ct||"application/xml"}
+    try{
+      const r=await fetch(url,o);
+      const t=await r.text();
+      if(t.indexOf("125002")>=0){tokT="";await token();continue}
+      return t;
+    }catch(e){if(i)return "ERROR:"+e.message}
+  }
+  return "";
+}
+function ok(t){
+  if(t.startsWith("ERROR:")){note(t.slice(6),1);return false}
+  const d=dx(t);
+  if(d.querySelector("parsererror")){note("Malformed XML from device",1);return false}
+  const c=xq(d,"code");
+  if(c&&c!=="100001"&&c!=="OK"){note(c==="125002"?"Session token rejected":"Device error code "+c,1);return false}
+  return true;
+}
+/* form builder: generic get/parse/fill + build/save envelope */
+function form(host,cfg){
+  const c=el("section","card");c.appendChild(el("h3","",cfg.title));
+  if(cfg.desc)c.appendChild(el("div","hint",cfg.desc));
+  const box=el("div");c.appendChild(box);const w={};
+  cfg.fields.forEach(f=>{
+    const r=el("div","frow");r.appendChild(el("label","",f.l));
+    let i;
+    if(f.t==="sel"){i=el("select");f.o.forEach(([v,x])=>{const op=el("option","",x);op.value=v;i.appendChild(op)})}
+    else if(f.t==="chk"){i=el("input");i.type="checkbox"}
+    else if(f.t==="ro"){i=el("input");i.readOnly=true;i.className="ro"}
+    else{i=el("input");i.type=f.t==="num"?"number":"text"}
+    if(f.ph)i.placeholder=f.ph;
+    r.appendChild(i);box.appendChild(r);w[f.k]=i;
+  });
+  const a=el("div","acts");c.appendChild(a);host.appendChild(c);
+  w._acts=a;w._box=box;w._cfg=cfg;
+  if(cfg.get){
+    const rb=el("button","btn","Reload");rb.type="button";rb.onclick=()=>loadForm(w);a.appendChild(rb);
+  }
+  if(cfg.set){
+    const sb=el("button","btn","Apply");sb.type="button";sb.onclick=()=>saveForm(w);a.appendChild(sb);
+  }
+  if(cfg.btns)cfg.btns(a,w);
+  if(cfg.get&&cfg.auto!==false)loadForm(w);
+  return w;
+}
+async function loadForm(w,quiet){
+  const cfg=w._cfg;
+  const t=await api(cfg.get);
+  if(!ok(t)&&!quiet)return t;
+  const d=dx(t);
+  Object.keys(w).forEach(k=>{
+    if(k.startsWith("_"))return;
+    const v=xq(d,k),i=w[k];
+    if(i.type==="checkbox")i.checked=v==="1";
+    else if(v!=="")i.value=v;
+  });
+  if(cfg.after)cfg.after(d,w);
+  return t;
+}
+async function saveForm(w){
+  const cfg=w._cfg,o={};
+  Object.keys(w).forEach(k=>{
+    if(k.startsWith("_"))return;
+    const i=w[k];o[k]=i.type==="checkbox"?(i.checked?"1":"0"):i.value;
+  });
+  if(cfg.fix)Object.assign(o,cfg.fix(w,o));
+  const t=await api(cfg.set,env(o));
+  if(ok(t))note("Saved: "+cfg.title);
+}
+/* list builder */
+function pick(d,tags){for(const t of tags){const n=d.getElementsByTagName(t);if(n.length)return [...n]}return []}
+const idxOf=it=>it.getAttribute("Index")||xq(it,"Index")||it.getAttribute("index")||"";
+function lst(host,opts){
+  const c=el("section","card");c.appendChild(el("h3","",opts.title));
+  const a=el("div","acts");const out=el("div");c.appendChild(a);c.appendChild(out);host.appendChild(c);
+  const rb=el("button","btn","Refresh");rb.type="button";rb.onclick=()=>run();a.appendChild(rb);
+  if(opts.btns)opts.btns(a);
+  async function run(){
+    out.textContent="Loading...";
+    const t=await api(opts.url,opts.body?opts.body()||undefined:undefined);
+    if(!ok(t)){out.textContent="Load failed";return}
+    const d=dx(t);
+    if(d.querySelector("parsererror")){out.textContent="Malformed XML response";return}
+    const items=pick(d,opts.tags);
+    out.innerHTML="";
+    if(!items.length){out.appendChild(el("div","empty","No entries"));if(opts.done)opts.done(d);return}
+    const tb=el("table"),trh=el("tr");
+    opts.cols.forEach(([k,l])=>trh.appendChild(el("th","",l)));
+    if(opts.mk)trh.appendChild(el("th","",""));
+    tb.appendChild(trh);
+    items.forEach(it=>{
+      const tr=el("tr");
+      opts.cols.forEach(([k])=>tr.appendChild(el("td","",xq(it,k))));
+      if(opts.mk)tr.appendChild(opts.mk(it,()=>run()));
+      tb.appendChild(tr);
+    });
+    out.appendChild(tb);
+    if(opts.done)opts.done(d);
+  }
+  if(opts.auto!==false)run();
+  return {run,out};
+}
+/* header + telemetry polling (visible only) */
+let connected=false;
+function bars(n){[...$("#bars").children].forEach((r,i)=>r.classList.toggle("on",i<Math.min(n,4)))}
+async function tick(){
+  try{
+    const st=dx(await api("/api/monitoring/status"));
+    const cs=xq(st,"ConnectionStatus");
+    connected=cs==="900";
+    const nt=xq(st,"NetworkType");
+    const rat=$("#rat");
+    rat.textContent=nt||"NO SERVICE";
+    rat.className="badge "+(nt?"ok":"wn");
+    bars(parseInt(xq(st,"SignalIcon"))||0);
+    const sim=xq(st,"SimStatus");
+    $("#nosim").style.display=(sim&&sim!=="1"&&sim!=="900"&&sim!=="OK")?"inline-block":"none";
+    const tr=dx(await api("/api/monitoring/traffic-statistics"));
+    $("#dl").textContent=fmtB(xq(tr,"DownloadRate"))+"/s";
+    $("#ul").textContent=fmtB(xq(tr,"UploadRate"))+"/s";
+    $("#conn").textContent=dur(xq(tr,"TotalConnectTime"));
+    const p=dx(await api("/api/net/current-plmn"));
+    $("#plmn").textContent=xq(p,"FullName")||xq(p,"Numeric")||"NO PLMN";
+    if(!document.hidden&&typeof signalW!=="undefined"){loadForm(signalW,true);loadForm(statusW,true);loadForm(trafficW,true)}
+  }catch(e){}
+}
+setInterval(()=>{if(!document.hidden)tick()},2000);
+$("#datatoggle").onclick=async()=>{
+  note(connected?"Disconnecting...":"Connecting...");
+  const t=await api("/api/dialup/connection",env(connected?{SetConnect:"0"}:{SetConnect:"1"}));
+  ok(t)&&note(connected?"Disconnected":"Connected");tick();
+};
+/* tabs */
+const MAIN=$("#main"),NAV=$("#nav");
+let signalW,statusW,trafficW;
+const TABS=[
+{label:"DASHBOARD",build(host){
+  signalW=form(host,{title:"RF Signal Telemetry",desc:"Live from /api/net/signal-para, refreshed by telemetry poll",get:"/api/net/signal-para",
+    fields:[["rsrp","RSRP (dBm)","ro"],["rsrq","RSRQ (dB)","ro"],["rssi","RSSI (dBm)","ro"],["sinr","SINR (dB)","ro"],["pci","PCI","ro"],["sc","SC / earfcn","ro"],["cell_id","Cell ID","ro"],["mode","RAT mode","ro"]].map(f=>({k:f[0],l:f[1],t:f[2]}))});
+  statusW=form(host,{title:"Connection / WAN",get:"/api/monitoring/status",auto:false,
+    fields:[["ConnectionStatus","Status code","ro"],["WanIPAddress","WAN IPv4","ro"],["WanIPv6Address","WAN IPv6","ro"],["PrimaryDns","DNS primary","ro"],["SecondaryDns","DNS secondary","ro"],["ConnectionTime","Session time (s)","ro"]].map(f=>({k:f[0],l:f[1],t:f[2]}))});
+  form(host,{title:"Device Vitals",get:"/api/device/information",
+    fields:[["DeviceName","Model","ro"],["SoftwareVersion","Software","ro"],["HardwareVersion","Hardware","ro"],["WebUiVersion","WebUI","ro"],["MacAddress","MAC","ro"],["Imei","IMEI","ro"],["Imsi","IMSI","ro"],["Iccid","ICCID","ro"],["SerialNumber","Serial","ro"]].map(f=>({k:f[0],l:f[1],t:f[2]}))});
+  trafficW=form(host,{title:"Traffic Volume",get:"/api/monitoring/traffic-statistics",auto:false,
+    fields:[["TotalDownload","Total download","ro"],["TotalUpload","Total upload","ro"],["DownloadRate","Download rate","ro"],["UploadRate","Upload rate","ro"],["TotalConnectTime","Connect time (s)","ro"]].map(f=>({k:f[0],l:f[1],t:f[2]})),
+    btns:a=>{const b=el("button","btn dan","Clear counter");b.type="button";b.onclick=async()=>{if(confirm("Clear traffic statistics counter?")){ok(await api("/api/monitoring/clear-traffic",env({ClearTraffic:"1"})))&&note("Counter cleared");loadForm(trafficW,true)}};a.appendChild(b)}});
+}},
+{label:"MESSAGING",build(host){
+  let box="1";
+  const c=el("section","card");c.appendChild(el("h3","","SMS Store"));
+  const a=el("div","acts");const sel=el("select");
+  [["1","Inbox"],["2","Sent"],["3","Drafts"]].forEach(([v,l])=>{const o=el("option","",l);o.value=v;sel.appendChild(o)});
+  sel.onchange=()=>{box=sel.value;list.run()};a.appendChild(sel);c.appendChild(a);
+  const out=el("div");c.appendChild(out);host.appendChild(c);
+  const list={run:async()=>{
+    out.textContent="Loading...";
+    const t=await api("/api/sms/sms-list","<request><PageIndex>1</PageIndex><ReadCount>30</ReadCount><BoxType>"+box+"</BoxType><SortType>0</SortType><Ascending>0</Ascending><UnreadPreferred>0</UnreadPreferred></request>");
+    if(!ok(t)){out.textContent="Load failed";return}
+    const d=dx(t);if(d.querySelector("parsererror")){out.textContent="Malformed XML response";return}
+    const items=pick(d,["Message"]);out.innerHTML="";
+    if(!items.length){out.appendChild(el("div","empty","No messages"));return}
+    const tb=el("table"),trh=el("tr");
+    ["Idx","Phone","Content","Date",""].forEach(l=>trh.appendChild(el("th","",l)));
+    tb.appendChild(trh);
+    items.forEach(it=>{
+      const tr=el("tr");
+      ["Index","Phone","Content","Date"].forEach(k=>tr.appendChild(el("td","",xq(it,k)+(k==="Content"&&xq(it,"Smstat")==="0"?" [new]":""))));
+      const td=el("td"),ad=el("div","acts");
+      const br=el("button","btn mini","Mark read");br.type="button";
+      br.onclick=async()=>{ok(await api("/api/sms/set-read",env({Index:idxOf(it)})))&&list.run()};
+      const bd=el("button","btn mini dan","Del");bd.type="button";
+      bd.onclick=async()=>{if(confirm("Delete message "+idxOf(it)+"?")){ok(await api("/api/sms/delete-sms",env({Index:idxOf(it)})))&&list.run()}};
+      ad.appendChild(br);ad.appendChild(bd);td.appendChild(ad);tr.appendChild(td);tb.appendChild(tr);
+    });
+    out.appendChild(tb);
+  }};
+  list.run();
+  /* compose */
+  const cc=el("section","card");cc.appendChild(el("h3","","Compose SMS"));host.appendChild(cc);
+  const to=el("input");to.placeholder="+4917...";
+  const txt=el("textarea");const cnt=el("div","hint","");
+  function upd(){const u=[...txt.value].some(ch=>ch.codePointAt(0)>255);const n=u?[...txt.value].length:txt.value.length;const parts=n===0?0:(n<=(u?70:160)?1:Math.ceil(n/(u?67:153)));cnt.textContent=n+" chars, "+parts+" SMS part(s), "+(u?"UCS-2":"GSM-7")}
+  txt.oninput=upd;upd();
+  const send=el("button","btn","Send");send.type="button";
+  send.onclick=async()=>{
+    const ph=to.value.trim(),body=txt.value;
+    if(!ph||!body){note("Recipient and text required",1);return}
+    const len=[...body].length;
+    ok(await api("/api/sms/send-sms","<request><Index>-1</Index><Phones><Phone>"+ex(ph)+"</Phone></Phones><Content>"+ex(body)+"</Content><Length>"+len+"</Length><Reserved>1</Reserved><Sca></Sca><Date></Date></request>"))&&(txt.value="",upd(),note("SMS submitted"));
+  };
+  cc.appendChild(el("div","frow",null)).append(el("label","","To"),to);
+  cc.appendChild(el("div","frow",null)).append(el("label","","Text"),txt);
+  cc.appendChild(cnt);
+  cc.appendChild(el("div","acts")).appendChild(send);
+  /* USSD */
+  const uc=el("section","card");uc.appendChild(el("h3","","USSD Terminal"));host.appendChild(uc);
+  const ui=el("input");ui.placeholder="*100#";
+  const us=el("button","btn","Send");us.type="button";
+  const ur=el("button","btn warn","Release session");ur.type="button";
+  const uout=el("div","term","");uout.textContent="ready";
+  us.onclick=async()=>{
+    const c=ui.value.trim();if(!c)return;
+    uout.textContent="sending "+c+" ...";
+    const t=await api("/api/ussd/send",env({content:c,codeType:"CodeType",timeout:"30"}));
+    if(!ok(t)){uout.textContent="Send rejected: "+t.slice(0,200);return}
+    for(let i=0;i<10;i++){
+      await sleep(1500);
+      const g=dx(await api("/api/ussd/get"));
+      const r=xq(g,"content");
+      if(r){uout.textContent=r;return}
+    }
+    uout.textContent="No USSD response within timeout";
+  };
+  ur.onclick=async()=>{ok(await api("/api/ussd/release",env({release:"1"})))&&(uout.textContent="session released")};
+  const ua=el("div","acts");ua.appendChild(ui);ua.appendChild(us);ua.appendChild(ur);uc.appendChild(ua);uc.appendChild(uout);
+  form(host,{title:"SMS Center Number",get:"/api/sms/config",set:"/api/sms/config",
+    fields:[{k:"SmsCenterNumber",l:"SMSC number",t:"text"}]});
+  /* phonebook */
+  lst(host,{title:"Phonebook",tags:["Item","Contact","Pb"],url:"/api/pb/pb-list",body:()=>env({Page:"1",DataCount:"50"}),
+    cols:[["Index","Idx"],["Name","Name"],["MobilePhone","Number"]],
+    mk:(it,rf)=>{const td=el("td"),ad=el("div","acts");
+      const b=el("button","btn mini dan","Del");b.type="button";
+      b.onclick=async()=>{if(confirm("Delete contact "+idxOf(it)+"?")){ok(await api("/api/pb/pb-delete",env({Index:idxOf(it)})))&&rf()}};
+      ad.appendChild(b);td.appendChild(ad);return td}});
+  form(host,{title:"Add Contact",set:"/api/pb/pb-new",
+    fields:[{k:"Name",l:"Name",t:"text"},{k:"MobilePhone",l:"Number",t:"text"}]});
+}},
+{label:"CELLULAR",build(host){
+  form(host,{title:"Network Mode",desc:"00 auto, 01 2G, 02 3G, 03 LTE preferred",get:"/api/net/net-mode",set:"/api/net/net-mode",
+    fields:[{k:"NetworkMode",l:"Mode",t:"sel",o:[["00","Auto"],["01","2G only"],["02","3G only"],["03","LTE only"]]},{k:"NetworkBand",l:"GSM/WCDMA band",t:"text"},{k:"LTEBand",l:"LTE band mask",t:"text"}]});
+  const oc=el("section","card");oc.appendChild(el("h3","","Operator Scan"));host.appendChild(oc);
+  const scan=el("button","btn","Scan");scan.type="button";oc.appendChild(scan);
+  const oout=el("div");oc.appendChild(oout);
+  scan.onclick=async()=>{
+    oout.textContent="Scanning (may take ~1 min)...";
+    const t=await api("/api/net/net-plmn-list");
+    if(!ok(t)){oout.textContent="Scan failed";return}
+    const d=dx(t);const items=pick(d,["Plmn","Network","Mode"]);
+    oout.innerHTML="";
+    if(!items.length){oout.appendChild(el("div","empty","No operators found or scanning unsupported"));return}
+    const tb=el("table"),trh=el("tr");["Plmn","State",""].forEach(l=>trh.appendChild(el("th","",l)));tb.appendChild(trh);
+    items.forEach(it=>{
+      const tr=el("tr");
+      tr.appendChild(el("td","",xq(it,"FullName")||xq(it,"Plmn")||idxOf(it)));
+      tr.appendChild(el("td","",xq(it,"State")));
+      const td=el("td"),b=el("button","btn mini","Register");b.type="button";
+      b.onclick=async()=>{ok(await api("/api/net/register",env({Plmn:idxOf(it)||xq(it,"Plmn")||xq(it,"FullName"),Rats:"0"})))&&note("Register request sent")};
+      td.appendChild(b);tr.appendChild(td);tb.appendChild(tr);
+    });
+    oout.appendChild(tb);
+  };
+  form(host,{title:"APN Profiles",desc:"Index 1 is the default profile. SetDefault=1 marks selected index as default.",get:"/api/dialup/profiles",set:"/api/dialup/profiles",
+    fields:[{k:"Index",l:"Profile index",t:"num"},{k:"Name",l:"Profile name",t:"text"},{k:"ApnName",l:"APN",t:"text"},{k:"Username",l:"Username",t:"text"},{k:"Password",l:"Password",t:"text"},{k:"AuthMode",l:"Auth",t:"sel",o:[["0","None"],["1","PAP"],["2","CHAP"]]},{k:"Iptype",l:"IP protocol",t:"sel",o:[["0","IPv4"],["1","IPv6"],["2","IPv4+IPv6"]]},{k:"SetDefault",l:"Set as default",t:"chk"},{k:"Delete",l:"Delete profile",t:"chk"}],
+    fix:(w,o)=>{o.IsValid="1";if(o.Delete==="1")o.Delete="1";else o.Delete="0"}});
+  form(host,{title:"SIM PIN Status",get:"/api/pin/status",
+    fields:[["SimState","SIM state","ro"],["SimPinState","PIN state","ro"],["SimPinRemainTimes","PIN attempts left","ro"],["SimPukRemainTimes","PUK attempts left","ro"],["PinOptState","PIN option state","ro"]].map(f=>({k:f[0],l:f[1],t:f[2]}))});
+  form(host,{title:"PIN Operate",desc:"operate_type: 0 unlock, 1 enable, 2 disable, 3 change PIN, 4 unlock via PUK",set:"/api/pin/operate",
+    fields:[{k:"operate_type",l:"Operation",t:"sel",o:[["0","Verify / unlock"],["1","Enable PIN"],["2","Disable PIN"],["3","Change PIN"],["4","PUK unlock"]]},{k:"enter_pin",l:"PIN",t:"text"},{k:"enter_new_pin",l:"New PIN",t:"text"},{k:"puk",l:"PUK",t:"text"}]});
+}},
+{label:"NETWORK",build(host){
+  form(host,{title:"DHCP Server",get:"/api/dhcp/settings",set:"/api/dhcp/settings",
+    fields:[{k:"DhcpStatus",l:"DHCP enabled",t:"chk"},{k:"DhcpIPAddress",l:"Gateway IP",t:"text",ph:"192.168.8.1"},{k:"DhcpLanNetmask",l:"Subnet mask",t:"text",ph:"255.255.255.0"},{k:"DhcpStartIPAddress",l:"Pool start",t:"text"},{k:"DhcpEndIPAddress",l:"Pool end",t:"text"},{k:"DhcpLeaseTime",l:"Lease time (s)",t:"num"},{k:"DhcpDNSStatus",l:"DNS relay",t:"chk"},{k:"DhcpPrmaryDNS",l:"Primary DNS",t:"text"},{k:"DhcpSecondaryDNS",l:"Secondary DNS",t:"text"}]});
+  form(host,{title:"Virtual Servers (Port Forwarding)",get:"/api/security/virtual-servers",set:"/api/security/virtual-servers",
+    fields:[{k:"Name",l:"Rule name",t:"text"},{k:"WanPort",l:"WAN port",t:"num"},{k:"WanPortEnd",l:"WAN port end",t:"num"},{k:"LanIpAddress",l:"LAN IP",t:"text"},{k:"LanPort",l:"LAN port",t:"num"},{k:"Status",l:"Enabled",t:"chk"}],
+    fix:(w,o)=>{o.WanPortEnd=o.WanPortEnd||o.WanPort}});
+  lst(host,{title:"Active Forwarding Rules",tags:["VirtualServer","Item"],url:"/api/security/virtual-servers",
+    cols:[["Name","Name"],["WanPort","WAN"],["LanIpAddress","LAN IP"],["LanPort","LAN"],["Status","On"]]});
+  form(host,{title:"DMZ Host",get:"/api/security/dmz",set:"/api/security/dmz",
+    fields:[{k:"DmzStatus",l:"DMZ enabled",t:"chk"},{k:"DmzIPAddress",l:"DMZ host IP",t:"text"}]});
+  form(host,{title:"Bridge / NAT Mode",get:"/api/security/bridgemode",set:"/api/security/bridgemode",
+    fields:[{k:"bridgemode",l:"Bridge mode",t:"chk"}]});
+  form(host,{title:"Dynamic DNS",get:"/api/ddns/ddns-list",set:"/api/ddns/ddns-list",
+    fields:[{k:"server",l:"Provider",t:"text"},{k:"hostname",l:"Domain",t:"text"},{k:"username",l:"Username",t:"text"},{k:"password",l:"Password",t:"text"},{k:"enable",l:"Enabled",t:"chk"}]});
+  form(host,{title:"SNTP Time Sync",get:"/api/sntp/sntpswitch",set:"/api/sntp/sntpswitch",
+    fields:[{k:"enable",l:"SNTP enabled",t:"chk"},{k:"server",l:"Server",t:"text",ph:"pool.ntp.org"},{k:"timezone",l:"Timezone",t:"text"}]});
+}},
+{label:"SECURITY",build(host){
+  form(host,{title:"Firewall Master Switch",get:"/api/security/firewall-switch",set:"/api/security/firewall-switch",
+    fields:[{k:"firewallmasterswitch",l:"Firewall enabled",t:"chk"}]});
+  form(host,{title:"IP Filter",desc:"Adds a packet filter rule. Exact schema depends on firmware; errors are shown verbatim.",get:"/api/security/lan-ip-filter",set:"/api/security/lan-ip-filter",
+    fields:[{k:"IpaddressStart",l:"IP range start",t:"text"},{k:"IpaddressEnd",l:"IP range end",t:"text"},{k:"Direction",l:"Direction",t:"sel",o:[["0","Incoming"],["1","Outgoing"]]},{k:"Status",l:"Enabled",t:"chk"}]});
+  lst(host,{title:"IP Filter Rules",tags:["Item","IPFilter"],url:"/api/security/lan-ip-filter",
+    cols:[["IpaddressStart","Start"],["IpaddressEnd","End"],["Status","On"]]});
+  form(host,{title:"MAC Filter",get:"/api/security/mac-filter",set:"/api/security/mac-filter",
+    fields:[{k:"Name",l:"Client name",t:"text"},{k:"MacAddress",l:"MAC address",t:"text"},{k:"Status",l:"Enabled",t:"chk"}]});
+  lst(host,{title:"MAC Filter List",tags:["Item","MacFilter"],url:"/api/security/mac-filter",
+    cols:[["Name","Name"],["MacAddress","MAC"],["Status","On"]]});
+  form(host,{title:"URL Filter",get:"/api/security/url-filter",set:"/api/security/url-filter",
+    fields:[{k:"url",l:"Blocked domain",t:"text"},{k:"Status",l:"Enabled",t:"chk"}]});
+  lst(host,{title:"URL Filter List",tags:["Item","UrlFilter"],url:"/api/security/url-filter",
+    cols:[["url","Domain"],["Status","On"]]});
+  form(host,{title:"UPnP / SIP ALG",get:"/api/security/upnp",set:"/api/security/upnp",
+    fields:[{k:"upnp",l:"UPnP enabled",t:"chk"}]});
+  form(host,{title:"SIP ALG",get:"/api/security/sip",set:"/api/security/sip",
+    fields:[{k:"sip",l:"SIP ALG enabled",t:"chk"}]});
+}},
+{label:"ENGINEERING",build(host){
+  /* AT console */
+  const ac=el("section","card");ac.appendChild(el("h3","","AT Command Console"));host.appendChild(ac);
+  const presets=el("select");
+  ["","ATI","AT^VERSION?","AT+CSQ","AT^HCSQ?","AT^CHPT?","AT^U2DIAG=?","AT^SETPORT=?","AT^RESET","AT^GODLOAD"].forEach(v=>{const o=el("option","",v||"preset...");o.value=v;presets.appendChild(o)});
+  const ain=el("input");ain.placeholder="AT command";presets.onchange=()=>{if(presets.value)ain.value=presets.value};
+  const arun=el("button","btn","Run");arun.type="button";
+  const aclr=el("button","btn warn","Clear");aclr.type="button";
+  const aout=el("div","term","");aout.textContent="ready";
+  const hist=el("div","acts");
+  arun.onclick=async()=>{
+    const cmd=ain.value.trim();if(!cmd)return;
+    aout.textContent="> "+cmd+"\n... running";
+    const t=await api("/api/device/control",env({command:cmd+"\r"}));
+    if(t.startsWith("ERROR:")){aout.textContent="> "+cmd+"\n"+t.slice(6);return}
+    const d=dx(t);
+    const r=xq(d,"response")||(d.querySelector("parsererror")?t.replace(/<[^>]+>/g,"").trim():xq(d,"code")?"code "+xq(d,"code"):"(empty response)");
+    aout.textContent="> "+cmd+"\n"+r;
+    const hb=el("button","btn mini",cmd);hb.type="button";hb.onclick=()=>{ain.value=cmd};hist.prepend(hb);
+  };
+  aclr.onclick=()=>{aout.textContent="ready";hist.innerHTML=""};
+  ac.appendChild(el("div","acts")).append(presets,ain,arun,aclr);
+  ac.appendChild(hist);ac.appendChild(aout);
+  /* NVRAM */
+  const nc=el("section","card");nc.appendChild(el("h3","","NVRAM Direct Access"));host.appendChild(nc);
+  const nid=el("input");nid.placeholder="NVID (decimal, e.g. 0, 1442)";
+  const nr=el("button","btn","Read");nr.type="button";
+  const nval=el("textarea");nval.placeholder="raw hex value for write";
+  const nw=el("button","btn warn","Write");nw.type="button";
+  const nout=el("div","term","");
+  nr.onclick=async()=>{
+    const id=nid.value.trim();if(!id){note("NVID required",1);return}
+    nout.textContent="reading NV "+id+" ...";
+    const t=await api("/api/nvramul.cgi?op=read&nvid="+encodeURIComponent(id),undefined);
+    nout.textContent="NV "+id+" ("+t.length+" bytes):\n"+(t.replace(/[^\x20-\x7E]/g,".")||"(empty)");
+  };
+  nw.onclick=async()=>{
+    const id=nid.value.trim(),v=nval.value;
+    if(!id||!v){note("NVID and value required",1);return}
+    if(!confirm("Write NVRAM item "+id+"? Wrong writes can brick the device."))return;
+    const t=await api("/api/nvramul.cgi","op=write&nvid="+encodeURIComponent(id)+"&val="+encodeURIComponent(v),"application/x-www-form-urlencoded");
+    nout.textContent="write NV "+id+":\n"+t.replace(/[^\x20-\x7E]/g,".").slice(0,2000);
+    ok(t);
+  };
+  nc.appendChild(el("div","acts")).append(nid,nr);
+  nc.appendChild(nval);
+  nc.appendChild(el("div","acts")).appendChild(nw);
+  nc.appendChild(nout);
+  /* USB mode */
+  const mc=el("section","card");mc.appendChild(el("h3","","USB Operating Mode"));host.appendChild(mc);
+  const mout=el("div","term","");
+  function mb(label,cls,fn){const b=el("button","btn "+cls,label);b.type="button";b.onclick=fn;mc.appendChild(b);return b}
+  mb("HiLink (PID 14dc)","",async()=>{
+    ok(await api("/api/device/mode",env({mode:"0"})))&&note("HiLink mode requested; device may re-enumerate");
+  });
+  mb("PCUI / serial (PID 1566)","warn",async()=>{
+    if(confirm("Switch to PCUI mode? Web UI becomes unreachable until switched back.")){ok(await api("/api/device/mode",env({mode:"1"})))&&note("PCUI mode requested; device may re-enumerate")}
+  });
+  mb("DLOAD (PID 1442 via AT^GODLOAD)","dan",async()=>{
+    if(confirm("Enter true download mode? Device re-enumerates as 12d1:1442 and the Web UI stops.")){ain.value="AT^GODLOAD";arun.click()}
+  });
+  mc.appendChild(el("div","hint","Mode switch causes USB re-enumeration; reconnect if the page stops responding."));
+  mc.appendChild(mout);
+  /* diagnostics */
+  const dc=el("section","card");dc.appendChild(el("h3","","Network Diagnostics"));host.appendChild(dc);
+  const dhost=el("input");dhost.placeholder="hostname / IP";
+  const dcnt=el("input");dcnt.type="number";dcnt.value="4";dcnt.placeholder="count";
+  const dhop=el("input");dhop.type="number";dhop.value="10";dhop.placeholder="max hops";
+  const dout=el("div","term","");
+  async function diag(kind){
+    const host=dhost.value.trim();if(!host){note("Host required",1);return}
+    dout.textContent="running "+kind+" to "+host+" ...";
+    const url=kind==="ping"?"/api/diagnosis/ping":"/api/diagnosis/traceroute";
+    const q=kind==="ping"?env({Host:host,Count:dcnt.value||"4"}):env({Host:host,MaxHopCount:dhop.value||"10"});
+    const t=await api(url,q);
+    if(!ok(t)){dout.textContent=t.replace(/<[^>]+>/g," ").trim().slice(0,1500)||"diagnosis rejected";return}
+    for(let i=0;i<12;i++){
+      await sleep(1000);
+      const r=await api(url);
+      const d=dx(r);
+      const c=xq(d,"content")||xq(d,"response");
+      if(c){dout.textContent=c;if(!c.includes("ing"))break}
+      else dout.textContent=r.replace(/<[^>]+>/g," ").trim().slice(0,2000);
+    }
+  }
+  const dp=el("button","btn","Ping");dp.type="button";dp.onclick=()=>diag("ping");
+  const dt=el("button","btn","Traceroute");dt.type="button";dt.onclick=()=>diag("traceroute");
+  dc.appendChild(el("div","frow",null)).append(el("label","","Host"),dhost);
+  dc.appendChild(el("div","frow",null)).append(el("label","","Ping count"),dcnt);
+  dc.appendChild(el("div","frow",null)).append(el("label","","Max hops"),dhop);
+  const da=el("div","acts");da.append(dp,dt);dc.appendChild(da);
+  dc.appendChild(dout);
+  /* power */
+  const pc=el("section","card");pc.appendChild(el("h3","","Power / Reset"));host.appendChild(pc);
+  const rb=el("button","btn warn","Soft reboot");rb.type="button";
+  rb.onclick=async()=>{if(confirm("Reboot the modem now?")){ok(await api("/api/device/reboot",env({GoformId:"REBOOT_DEVICE"})))&&note("Rebooting")}};
+  const rs=el("button","btn dan","Factory reset");rs.type="button";
+  rs.onclick=async()=>{if(confirm("Restore factory defaults? All settings will be lost.")){ok(await api("/api/device/restore-default",env({GoformId:"RESTORE_DEVICE"})))&&note("Factory reset issued")}};
+  const fb=el("button","btn dan","Fastboot mode");fb.type="button";
+  fb.onclick=async()=>{if(confirm("Switch to fastboot mode? Device becomes unavailable until flashed/rebooted.")){ok(await api("/api/device/fastbootswitch",env({GoformId:"FASTBOOT_DEVICE"})))&&note("Fastboot requested")}};
+  pc.appendChild(el("div","acts")).append(rb,rs,fb);
+}}
+];
+function showTab(idx){
+  [...NAV.children].forEach((x,k)=>x.classList.toggle("on",k===idx));
+  [...MAIN.children].forEach(x=>{if(x.dataset.tab!==undefined)x.style.display=x.dataset.tab===String(idx)?"block":"none"});
+}
+TABS.forEach((t,i)=>{
+  const b=el("button",i?"":"on",t.label);b.type="button";
+  b.onclick=()=>showTab(i);
+  NAV.appendChild(b);
+  const host=el("section");host.dataset.tab=String(i);host.style.display=i?"none":"block";MAIN.appendChild(host);
+  t.build(host);
+});
+/* boot */
+token().then(tick);
+</script>
+</body>
+</html>

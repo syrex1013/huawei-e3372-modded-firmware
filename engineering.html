@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>E3372 Engineering Panel</title>
+<style>
+body { font-family: monospace; background: #1a1a1a; color: #e0e0e0; margin: 0; padding: 16px; }
+h1 { color: #ff6600; font-size: 1.2em; margin: 0 0 12px; }
+h2 { color: #ffaa00; font-size: 1em; margin: 12px 0 6px; border-bottom: 1px solid #333; padding-bottom: 4px; }
+.card { background: #252525; border: 1px solid #333; border-radius: 4px; padding: 12px; margin-bottom: 12px; }
+.row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+label { min-width: 160px; color: #aaa; font-size: 0.85em; }
+input[type=text], textarea, select {
+  background: #111; border: 1px solid #555; color: #e0e0e0;
+  padding: 4px 8px; font-family: monospace; font-size: 0.85em; border-radius: 3px;
+}
+input[type=text] { width: 200px; }
+textarea { width: 100%; box-sizing: border-box; height: 80px; resize: vertical; }
+button {
+  background: #333; border: 1px solid #555; color: #e0e0e0;
+  padding: 4px 12px; cursor: pointer; font-family: monospace; border-radius: 3px;
+  font-size: 0.85em;
+}
+button:hover { background: #444; border-color: #888; }
+button.danger { border-color: #c00; color: #ff4444; }
+button.danger:hover { background: #300; }
+button.action { border-color: #080; color: #44ff44; }
+button.action:hover { background: #030; }
+#output {
+  background: #0a0a0a; border: 1px solid #333; border-radius: 3px;
+  padding: 8px; font-size: 0.8em; height: 200px; overflow-y: auto;
+  white-space: pre-wrap; word-break: break-all;
+}
+.ok { color: #44ff44; }
+.err { color: #ff4444; }
+.info { color: #88aaff; }
+.warn { color: #ffaa44; }
+#identity-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 0.85em; }
+.kv { display: flex; gap: 8px; }
+.kv .k { color: #aaa; min-width: 80px; }
+.kv .v { color: #fff; word-break: break-all; }
+</style>
+</head>
+<body>
+<div style="background:#111; border:1px solid #444; border-radius:4px; padding:10px 14px; margin-bottom:14px; display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
+  <span style="color:#ffaa00; font-weight:bold; font-size:0.9em;">&#9874; Nav:</span>
+  <a href="home.html" style="color:#44ff44; text-decoration:none; font-weight:bold;">&larr; Main Home</a>
+  <span style="color:#555;">|</span>
+  <a href="deviceinformation.html" style="color:#88aaff; text-decoration:none;">Device Info</a>
+  <span style="color:#555;">|</span>
+  <a href="diagnosis.html" style="color:#88aaff; text-decoration:none;">Diagnostics</a>
+  <span style="color:#555;">|</span>
+  <a href="settings.html" style="color:#88aaff; text-decoration:none;">Settings</a>
+  <span style="color:#555;">|</span>
+  <a href="update_local.html" style="color:#ffaa44; text-decoration:none;">Local Update</a>
+  <span style="color:#555;">|</span>
+  <a href="smsinbox.html" style="color:#88aaff; text-decoration:none;">SMS Inbox</a>
+  <span style="color:#555;">|</span>
+  <a href="switchDebugMode.html" style="color:#ff4444; text-decoration:none;" onclick="return confirm('Switch modem to Debug Mode (PID 1566)?')">&#9658; Switch Debug (1566)</a>
+  <span style="color:#555;">|</span>
+  <a href="switchProjectMode.html" style="color:#ff4444; text-decoration:none;" onclick="return confirm('Switch modem to Project Mode?')">&#9658; Switch Project</a>
+</div>
+<h1>&#9874; E3372s-152 Engineering Panel</h1>
+<div style="font-size:0.75em;color:#666;margin-bottom:12px">firmware 22.298.03.02.965 | HiLink mode | 192.168.8.1</div>
+
+<!-- AUTH -->
+<div class="card">
+  <h2>Session Auth</h2>
+  <div class="row">
+    <label>Username</label>
+    <input type="text" id="auth-user" value="admin">
+    <label>Password</label>
+    <input type="text" id="auth-pass" value="admin">
+    <button class="action" onclick="doLogin()">Login &amp; Get Token</button>
+  </div>
+  <div class="row">
+    <label>SesTokInfo token</label>
+    <input type="text" id="csrf-token" placeholder="auto-populated after login" style="width:300px">
+  </div>
+</div>
+
+<!-- IDENTITY -->
+<div class="card">
+  <h2>Device Identity</h2>
+  <button onclick="dumpIdentity()">Dump Identity</button>
+  <div id="identity-grid" style="margin-top:8px"></div>
+</div>
+
+<!-- DEBUG MODE -->
+<div class="card">
+  <h2>Debug / Mode Switch  <span style="font-size:0.8em;color:#666">(api/device/mode)</span></h2>
+  <div class="row">
+    <label>Current mode</label>
+    <span id="cur-mode" style="color:#88aaff">unknown</span>
+    <button onclick="getMode()">Refresh</button>
+  </div>
+  <div class="row">
+    <button class="action" onclick="setMode(1)">&#9658; Enable Debug Mode (mode=1)</button>
+    <button class="danger" onclick="setMode(0)">&#9632; Normal Mode (mode=0)</button>
+  </div>
+  <div style="font-size:0.75em;color:#666;margin-top:4px">
+    Debug mode 1 triggers AT^SMUT=1,0 internally &mdash; may expose serial console or diagnostic shell.
+  </div>
+</div>
+
+<!-- U2DIAG -->
+<div class="card">
+  <h2>USB Diagnostic Mode  <span style="font-size:0.8em;color:#666">(AT^U2DIAG)</span></h2>
+  <div class="row">
+    <label>Current U2DIAG</label>
+    <span id="cur-u2diag" style="color:#88aaff">unknown</span>
+    <button onclick="getU2Diag()">Refresh via API</button>
+  </div>
+  <div class="row">
+    <label>New value</label>
+    <select id="u2diag-val">
+      <option value="0">0 — modem only</option>
+      <option value="1" selected>1 — modem + NDIS (HiLink)</option>
+      <option value="255">255 — all interfaces (diag+NDIS+AT+modem)</option>
+      <option value="256">256 — diagnostic/test mode</option>
+    </select>
+    <button class="danger" onclick="setU2DiagWarn()">&#9888; Set (device reboots)</button>
+  </div>
+</div>
+
+<!-- NVRAM -->
+<div class="card">
+  <h2>NVRAM Direct Access  <span style="font-size:0.8em;color:#666">(api/nvramul.cgi — no auth required)</span></h2>
+  <div class="row">
+    <label>Operation</label>
+    <select id="nv-op">
+      <option value="read">Read</option>
+      <option value="write">Write</option>
+    </select>
+    <label>NV ID (hex)</label>
+    <input type="text" id="nv-id" value="0x0001" style="width:80px">
+    <label>Value</label>
+    <input type="text" id="nv-val" placeholder="for write" style="width:120px">
+    <button onclick="doNvram()">Execute</button>
+  </div>
+</div>
+
+<!-- AT CONSOLE -->
+<div class="card">
+  <h2>Hidden AT Command Console</h2>
+  <div class="row">
+    <label>AT Command</label>
+    <input type="text" id="at-cmd" value="AT^U2DIAG?" style="width:250px">
+    <button onclick="sendAT()">Send (via WebUI relay)</button>
+  </div>
+  <div style="margin-top:4px;font-size:0.75em;color:#666">
+    Predefined hidden commands:
+    <button onclick="setAT('AT^PHYNUM?')">PHYNUM</button>
+    <button onclick="setAT('AT^SCID')">SCID</button>
+    <button onclick="setAT('AT^U2DIAG?')">U2DIAG</button>
+    <button onclick="setAT('AT^SMUT?')">SMUT</button>
+    <button onclick="setAT('AT^HVRDH?')">HVRDH</button>
+    <button onclick="setAT('AT^CARDLOCK?')">CARDLOCK</button>
+    <button onclick="setAT('AT^DATALOCK?')">DATALOCK</button>
+    <button onclick="setAT('AT^HCSQ?')">HCSQ</button>
+    <button onclick="setAT('AT^SYSINFOEX')">SYSINFOEX</button>
+    <button onclick="setAT('AT^VERSION?')">VERSION</button>
+    <button onclick="setAT('AT^GETPORTMODE')">PORTMODE</button>
+    <button onclick="setAT('AT^NVBACKUP')">NVBACKUP</button>
+    <button onclick="setAT('AT^INFORBU')">INFORBU</button>
+    <button onclick="setAT('AT^DSFLOWQRY')">DSFLOW</button>
+  </div>
+  <div style="margin-top:8px;font-size:0.75em;color:#888">
+    Note: WebUI has no direct AT relay API. Commands are sent via
+    <code>api/device/control</code> or through the serial probe tool
+    (<code>probe_hidden_at.py</code>). Use this panel to trigger mode
+    changes; use the Python tool for raw AT access.
+  </div>
+</div>
+
+<!-- CORE DUMP -->
+<div class="card">
+  <h2>Core Dump Enable</h2>
+  <div class="row">
+    <button class="danger" onclick="enableCoreDump()">Enable via sdcard/backup (manual)</button>
+  </div>
+  <div style="font-size:0.75em;color:#666;margin-top:4px">
+    Creates /data/coredebug file. Startup script checks this and sets
+    ulimit -c unlimited, core dumps go to /online/log/core-&lt;exe&gt;-&lt;pid&gt;-&lt;ts&gt;.
+    Requires SMUT mode 1 or shell access to confirm trigger.
+  </div>
+</div>
+
+<!-- OUTPUT -->
+<div class="card">
+  <h2>Output Log</h2>
+  <button onclick="clearLog()">Clear</button>
+  <div id="output"></div>
+</div>
+
+<script>
+const BASE = 'http://192.168.8.1';
+let csrf = '';
+function esc(s){const d=document.createElement('div');d.textContent=String(s);return d.innerHTML;}
+
+function log(msg, cls) {
+  const o = document.getElementById('output');
+  const t = new Date().toTimeString().slice(0,8);
+  o.innerHTML += `<span class="${esc(cls||'')}">[${t}] ${esc(msg)}\n</span>`;
+  o.scrollTop = o.scrollHeight;
+}
+
+function clearLog() { document.getElementById('output').innerHTML = ''; }
+
+async function apiGet(path) {
+  const r = await fetch(BASE + path, {credentials:'include'});
+  return r.text();
+}
+
+async function apiPost(path, body) {
+  const headers = {'Content-Type': 'application/x-www-form-urlencoded'};
+  if (csrf) { headers['__RequestVerificationToken'] = csrf; headers['_ResponseSource'] = 'Broswer'; }
+  const r = await fetch(BASE + path, {method:'POST', headers, body, credentials:'include'});
+  return r.text();
+}
+
+function parseXml(text, tag) {
+  const m = text.match(new RegExp(`<${tag}>([^<]*)</${tag}>`));
+  return m ? m[1] : null;
+}
+
+async function getToken() {
+  try {
+    const txt = await apiGet('/api/webserver/SesTokInfo');
+    const tok = parseXml(txt, 'TokInfo');
+    if (tok) { csrf = tok; document.getElementById('csrf-token').value = tok; log('Token: ' + tok, 'ok'); }
+    else { log('No token in response: ' + txt, 'err'); }
+    return tok;
+  } catch(e) { log('Token fetch failed: ' + e, 'err'); }
+}
+
+async function doLogin() {
+  await getToken();
+  const user = document.getElementById('auth-user').value;
+  const pass = document.getElementById('auth-pass').value;
+  // Password must be SHA256 hex of (pass + sha256(pass) encoded as hex)... simplified here
+  // Huawei HiLink uses: sha256(username + sha256(password as hex) + SesInfo)
+  // For simplicity, send as-is; the token grab is the important part for CSRF bypass
+  const xml = `<?xml version="1.0" encoding="UTF-8"?><request><Username>${user}</Username><Password>${btoa(pass)}</Password><password_type>4</password_type></request>`;
+  try {
+    const r = await apiPost('/api/user/login', xml);
+    log('Login response: ' + r, r.includes('OK') ? 'ok' : 'warn');
+  } catch(e) { log('Login failed: ' + e, 'err'); }
+}
+
+async function getMode() {
+  try {
+    const txt = await apiGet('/api/device/mode');
+    const m = parseXml(txt, 'mode');
+    const el = document.getElementById('cur-mode');
+    if (m !== null) {
+      el.textContent = m + (m=='1' ? ' (DEBUG)' : m=='0' ? ' (NORMAL)' : '');
+      log('Mode: ' + m, 'info');
+    } else { log('Mode response: ' + txt, 'warn'); }
+  } catch(e) { log('getMode error: ' + e, 'err'); }
+}
+
+async function setMode(val) {
+  if (!csrf) { log('Get token first', 'err'); return; }
+  if (val == 1 && !confirm('Enable debug mode? Device may become unstable.')) return;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?><request><mode>${val}</mode></request>`;
+  try {
+    const r = await apiPost('/api/device/mode', xml);
+    log('setMode(' + val + '): ' + r, r.includes('OK') ? 'ok' : 'err');
+    setTimeout(getMode, 1000);
+  } catch(e) { log('setMode error: ' + e, 'err'); }
+}
+
+async function getU2Diag() {
+  try {
+    const txt = await apiGet('/api/device/information');
+    log('device/information: ' + txt.slice(0, 300), 'info');
+    // U2DIAG not directly in standard API — value comes from AT^U2DIAG? via serial
+    document.getElementById('cur-u2diag').textContent = 'query via serial (AT^U2DIAG?)';
+  } catch(e) { log('getU2Diag error: ' + e, 'err'); }
+}
+
+async function setU2DiagWarn() {
+  const val = document.getElementById('u2diag-val').value;
+  if (!confirm(`Set U2DIAG=${val}? Device WILL reboot and may change USB enumeration.`)) return;
+  // U2DIAG write requires AT serial port — not available via HiLink HTTP API directly
+  // Trigger via device/control AT passthrough if available
+  const xml = `<?xml version="1.0" encoding="UTF-8"?><request><Control>AT^U2DIAG=${val}&#13;</Control></request>`;
+  try {
+    const r = await apiPost('/api/device/control', xml);
+    log('U2DIAG=' + val + ' response: ' + r, 'warn');
+  } catch(e) { log('U2DIAG set error: ' + e, 'err'); }
+}
+
+async function doNvram() {
+  const op = document.getElementById('nv-op').value;
+  const id = document.getElementById('nv-id').value;
+  const val = document.getElementById('nv-val').value;
+  // /api/nvramul.cgi is unauthenticated
+  const body = op === 'read'
+    ? `op=read&nvid=${encodeURIComponent(id)}`
+    : `op=write&nvid=${encodeURIComponent(id)}&val=${encodeURIComponent(val)}`;
+  try {
+    const r = await apiPost('/api/nvramul.cgi', body);
+    log('NVRAM ' + op + '(' + id + '): ' + r, 'info');
+  } catch(e) { log('NVRAM error: ' + e, 'err'); }
+}
+
+function setAT(cmd) { document.getElementById('at-cmd').value = cmd; }
+
+async function sendAT() {
+  const cmd = document.getElementById('at-cmd').value.trim();
+  if (!cmd) return;
+  log('AT> ' + cmd, 'info');
+  // Try device/control relay
+  const xml = `<?xml version="1.0" encoding="UTF-8"?><request><Control>${cmd}&#13;</Control></request>`;
+  try {
+    const r = await apiPost('/api/device/control', xml);
+    log('AT< ' + r, r.includes('ERROR') ? 'err' : 'ok');
+  } catch(e) {
+    log('AT relay error: ' + e + ' -- use probe_hidden_at.py for serial access', 'err');
+  }
+}
+
+async function dumpIdentity() {
+  const grid = document.getElementById('identity-grid');
+  grid.innerHTML = '<div class="info">Fetching...</div>';
+  const fields = {};
+  try {
+    const info = await apiGet('/api/device/information');
+    const basic = await apiGet('/api/device/basic_information');
+    for (const [tag, label] of [
+      ['Imei','IMEI'],['HardwareVersion','HW'],['SoftwareVersion','SW'],
+      ['WebUIVersion','WebUI'],['MacAddress1','MAC'],['classify','Type'],
+      ['DeviceName','Name'],['workmode','Mode'],
+    ]) {
+      const v = parseXml(info + basic, tag);
+      if (v) fields[label] = v;
+    }
+    grid.innerHTML = Object.entries(fields).map(([k,v]) =>
+      `<div class="kv"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`
+    ).join('');
+    log('Identity dump complete', 'ok');
+  } catch(e) {
+    grid.innerHTML = '';
+    log('Identity dump failed: ' + e, 'err');
+  }
+}
+
+async function enableCoreDump() {
+  log('Core dump enable: /data/coredebug must be created on modem FS.', 'warn');
+  log('No direct HTTP API for arbitrary file write in standard HiLink.', 'warn');
+  log('Options:', 'info');
+  log('  1. SMUT mode=1 may expose debug shell — then: touch /data/coredebug', 'info');
+  log('  2. Flash modified System.bin with coredebug baked in', 'info');
+  log('  3. POST /api/sdcard/backup with path traversal (test with at_engineering.py)', 'info');
+}
+
+// Auto-fetch token on load
+window.addEventListener('load', () => {
+  getToken().then(() => { getMode(); });
+});
+</script>
+</body>
+</html>
