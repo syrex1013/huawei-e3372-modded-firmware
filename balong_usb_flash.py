@@ -224,6 +224,47 @@ class BalongUSB:
         return (len(body) >= 1 and body[0] == 0x02), err, body
 
 
+def flash_blob(dev: BalongUSB, name: str, code: int, blob: bytes) -> bool:
+    size = len(blob)
+    print(f"\nFLASHING {name}  code={code:#010x}  size={size}", flush=True)
+    start = struct.pack(">BII", 0x41, code, size) + b"\x00\x00\x00"
+    raw = dev.send_cmd(start)
+    ok, _err, body = dev.ok_reply(raw)
+    if not ok:
+        print(f"  START REJECTED  raw={raw[:32].hex()}  body={body[:24].hex()}")
+        return False
+    print(f"  START ok  {raw[:16].hex()}")
+
+    maxblock = (size + FBLOCK - 1) // FBLOCK
+    for blk in range(maxblock):
+        off = blk * FBLOCK
+        chunk = blob[off:off + FBLOCK]
+        hdr = struct.pack(">BIH", 0x42, blk + 1, len(chunk))
+        raw = dev.send_cmd(hdr + chunk, listen=4.0)
+        ok, _err, body = dev.ok_reply(raw)
+        pct = (blk + 1) * 100 // maxblock
+        print(f"\r  block {blk+1}/{maxblock} {pct:3d}%", end="", flush=True)
+        if not ok:
+            print(f"\n  BLOCK {blk+1} REJECTED  raw={raw[:16].hex()}")
+            return False
+    print()
+
+    endcmd = bytearray(23)
+    endcmd[0] = 0x43
+    endcmd[1:5] = struct.pack(">I", size)
+    endcmd[8:12] = struct.pack(">I", code)
+    time.sleep(0.5)
+    for attempt in range(6):
+        raw = dev.send_cmd(bytes(endcmd), listen=10.0)
+        ok, _err, body = dev.ok_reply(raw)
+        if ok:
+            print("  END ok")
+            return True
+        print(f"  END retry {attempt+1}/6  raw={raw[:16].hex()}  body={body[:16].hex()}")
+        time.sleep(0.5)
+    print(f"  END REJECTED  raw={raw[:16].hex()}  body={body[:16].hex()}")
+    return False
+
 def flash_parts(dev: BalongUSB, parts, start_at=0, reboot=True):
     for part in parts:
         if part["idx"] < start_at:

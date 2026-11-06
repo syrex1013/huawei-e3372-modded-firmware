@@ -18,8 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
-from flash_1442_recovery import flash_blob  # noqa: E402
-from balong_usb_flash import BalongUSB, ensure_hdlc  # noqa: E402
+from balong_usb_flash import BalongUSB, ensure_hdlc, flash_blob  # noqa: E402
 
 WEBUI_CODE = 0x5B0000
 DEFAULT_BIN = ROOT / "firmware" / "webui_mod" / "Update_WEBUI_patched.bin"

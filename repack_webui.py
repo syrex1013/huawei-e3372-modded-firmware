@@ -15,9 +15,9 @@ from __future__ import annotations
 import argparse, gzip, io, subprocess, sys
 from pathlib import Path
 
-DEFAULT_WEBUI_BIN = Path("/Users/adrian/Hacking/smsspoof/e3372_re/firmware/webui_mod/Update_WEBUI_17.100.13.01.03_HILINK_Mod1.10_E3372s.bin")
-APP_HTML = Path("/Users/adrian/Hacking/smsspoof/e3372_re/webui_mod/app.html")
-ENGINEERING_HTML = Path("/Users/adrian/Hacking/smsspoof/e3372_re/engineering.html")
+ROOT = Path(__file__).resolve().parent
+DEFAULT_WEBUI_BIN = ROOT / "firmware" / "webui_mod" / "Update_WEBUI_17.100.13.01.03_HILINK_Mod1.10_E3372s.bin"
+APP_HTML = ROOT / "webui_mod" / "app.html"
 CPIO_OFFSET = 5754180  # confirmed: magic 070701 starts here
 WEBUI_PARTITION_LIMIT = 0xF00000  # 15,728,640 bytes (WEBUI partition)
 
@@ -115,20 +115,18 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--webui-bin", default=str(DEFAULT_WEBUI_BIN))
     ap.add_argument("--app-html", default=str(APP_HTML))
-    ap.add_argument("--engineering-html", default=str(ENGINEERING_HTML))
     ap.add_argument("--out", default=None)
     ap.add_argument("--cpio-only", action="store_true", help="Write CPIO only, don't splice into binary")
     args = ap.parse_args()
 
     webui_bin = Path(args.webui_bin)
     app_html = Path(args.app_html)
-    eng_html = Path(args.engineering_html)
     out_path = Path(args.out) if args.out else webui_bin.parent / "Update_WEBUI_patched.bin"
 
     if not webui_bin.exists():
         sys.exit(f"WebUI binary not found: {webui_bin}")
-    if not app_html.exists() and not eng_html.exists():
-        sys.exit(f"Neither app.html nor engineering.html found: {app_html}")
+    if not app_html.exists():
+        sys.exit(f"SPA app.html not found: {app_html}")
     # Read original binary first (needed for CPIO extraction, clone and splice)
     print(f"[*] Reading WebUI binary ({webui_bin.stat().st_size:,} bytes) ...")
     orig = webui_bin.read_bytes()
@@ -146,15 +144,10 @@ def main() -> None:
         actual_offset = CPIO_OFFSET
         print(f"[+] CPIO magic confirmed at offset {actual_offset}")
 
-    # 1. Compress SPA and engineering fallback
-    if app_html.exists():
-        print(f"[*] Compressing {app_html.name} ...")
-        gz_app = gzip_data(app_html.read_bytes())
-    else:
-        gz_app = None
-    print(f"[*] Compressing {eng_html.name} ...")
-    raw_html = eng_html.read_bytes()
-    gz_eng = gzip_data(raw_html)
+    # 1. Compress SPA
+    print(f"[*] Compressing {app_html.name} ...")
+    gz_app = gzip_data(app_html.read_bytes())
+    print(f"    {app_html.name} compressed: {len(gz_app):,} bytes")
     # 2. Modify header.html (insert Engineering navbar tab)
     print("[*] Patching WebApp/common/html/header.html.gz ...")
     raw_hdr = gzip.decompress(extract_cpio_entry(orig, actual_offset, "WebApp/common/html/header.html.gz")).decode("utf-8")
@@ -259,8 +252,6 @@ def main() -> None:
         extra["WebApp/common/html/sms.html.gz"] = gz_app
         extra["WebApp/common/html/settings.html.gz"] = gz_app
         extra["WebApp/common/html/app.html.gz"] = gz_app
-    else:
-        extra["WebApp/common/html/engineering.html.gz"] = gz_eng
 
     print(f"[*] Cloning original CPIO + injecting entries ({len(extra)} files) ...")
     cpio_data = clone_cpio_with_extras(orig, actual_offset, extra)
