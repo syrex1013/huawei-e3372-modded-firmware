@@ -185,3 +185,9 @@ Tested and verified on:
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
+
+
+[![Sponsored by GitAds](https://gitads.dev/v1/ad-serve?source=syrex1013%2Fhuawei-e3372-modded-firmware%40github&report=1)](https://gitads.dev/v1/ad-track?source=syrex1013%2Fhuawei-e3372-modded-firmware%40github)
+
+[![Report](https://gitads.dev/report-ad-flag.svg)](https://gitads.dev/report-ad?source=syrex1013%2Fhuawei-e3372-modded-firmware%40github "Report this sponsored post")
+
