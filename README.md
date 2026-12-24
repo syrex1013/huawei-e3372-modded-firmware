@@ -1,3 +1,5 @@
+<!-- GitAds-Verify: A524048D1E8B027BA17E25213EE22EB6 -->
+
 <div align="center">
 
 # Huawei E3372 Modded Firmware & Modern WebUI
